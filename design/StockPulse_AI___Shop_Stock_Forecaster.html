@@ -1,0 +1,845 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StockPulse AI — Shop Stock Forecaster</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="360984bba5c8588f===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0F172A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F5F9',
+        'on-primary-container': '#0F172A',
+        'secondary': '#475569',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E2E8F0',
+        'on-secondary-container': '#0F172A',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'status-urgent': '#EF4444',
+        'status-urgent-bg': '#FEF2F2',
+        'status-urgent-text': '#B91C1C',
+        'status-low': '#F59E0B',
+        'status-low-bg': '#FFFBEB',
+        'status-low-text': '#B45309',
+        'status-healthy': '#10B981',
+        'status-healthy-bg': '#ECFDF5',
+        'status-healthy-text': '#047857',
+        'status-dead': '#64748B',
+        'status-dead-bg': '#F1F5F9',
+        'status-dead-text': '#334155',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alatsi"', 'sans-serif'],
+        'headline': ['"Alatsi"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '400' }],
+        'headline-md': ['18px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alatsi&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    input[type="range"] {
+      accent-color: #0F172A;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- 1. Top Bar / Ingestion Strip -->
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-[1440px] mx-auto px-gutter-lg lg:px-gutter-xl py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <button id="sidebar-toggle-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Toggle What-If Scenario Simulator" class="inline-flex items-center justify-center w-9 h-9 rounded bg-surface text-on-surface border border-outline-variant hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">inventory_2</span>
+            </div>
+            <div>
+              <h1 class="font-headline text-headline-md text-on-surface leading-tight" data-design-text-token="headline-md">
+                StockPulse AI — Shop Stock Forecaster
+              </h1>
+              <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                25 SKUs · 12-Month POS History · LightGBM Demand Engine
+              </p>
+            </div>
+          </div>
+          <span data-component-id="badge-powerbi" data-component-type="badge" data-component-variant="success" role="status" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-healthy-bg text-status-healthy-text border border-status-healthy/25">
+            <span class="w-1.5 h-1.5 rounded-full bg-status-healthy" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Power BI Ready</span>
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="load-demo-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">dataset</span>
+            <span data-design-text-token="label-lg">Load Sample Retail Store Data</span>
+          </button>
+
+          <div class="relative group">
+            <label for="csv-upload-input" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="cursor-pointer inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded bg-surface text-on-surface border border-outline-variant font-label text-label-lg hover:bg-surface-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-lg">Upload CSV</span>
+            </label>
+            <input id="csv-upload-input" type="file" accept=".csv" class="hidden">
+            <div role="tooltip" class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-state-change absolute right-0 top-full mt-2 w-72 bg-surface border border-outline-variant rounded-md p-gutter-md z-40">
+              <p class="font-label text-label-sm text-on-surface mb-1" data-design-text-token="label-sm">Expected POS Columns</p>
+              <p class="font-mono text-body-sm text-on-surface-variant break-words" data-design-text-token="body-sm">
+                Date, SKU_ID, Product_Name, Category, Units_Sold, Unit_Cost, Selling_Price, Current_Stock, Lead_Time_Days
+              </p>
+              <p class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">
+                Flexible alias mapping &amp; automatic missing-date/return cleaning included.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- App Shell Body: Collapsible Left Sidebar + Main Workspace -->
+    <div class="flex-1 max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row">
+
+      <!-- 2. Collapsible Left Sidebar (Interactive What-If Scenario Simulator) -->
+      <aside id="scenario-sidebar" class="w-full lg:w-[290px] shrink-0 bg-surface border-b lg:border-b-0 lg:border-r border-outline-variant p-gutter-lg flex flex-col gap-gutter-lg lg:min-h-screen">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">What-If Simulator</h2>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Live scenario controls</p>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">tune</span>
+        </div>
+
+        <!-- Demand Surge Slider -->
+        <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="surge-slider" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">
+              Demand Surge
+            </label>
+            <span id="surge-value" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">+0%</span>
+          </div>
+          <input id="surge-slider" type="range" min="-20" max="50" step="5" value="0" class="w-full">
+          <div class="flex justify-between font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            <span>-20%</span>
+            <span>Diwali / Weekend</span>
+            <span>+50%</span>
+          </div>
+        </div>
+
+        <!-- Lead-Time Delay Slider -->
+        <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="delay-slider" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">
+              Lead-Time Delay
+            </label>
+            <span id="delay-value" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">+0 days</span>
+          </div>
+          <input id="delay-slider" type="range" min="0" max="10" step="1" value="0" class="w-full">
+          <div class="flex justify-between font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            <span>+0d</span>
+            <span>Supplier buffer</span>
+            <span>+10d</span>
+          </div>
+        </div>
+
+        <!-- Service Level Segmented Control -->
+        <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-2">
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Service Level (Z-Score)</span>
+          <div id="service-level-group" class="grid grid-cols-3 gap-1 bg-surface-container p-1 rounded border border-outline-variant">
+            <button type="button" data-sl="90%" class="sl-btn py-1.5 rounded-sm font-mono text-body-sm text-on-surface-variant hover:text-on-surface">90%</button>
+            <button type="button" data-sl="95%" class="sl-btn py-1.5 rounded-sm font-mono text-body-sm bg-surface text-on-surface border border-outline-variant font-semibold">95%</button>
+            <button type="button" data-sl="99%" class="sl-btn py-1.5 rounded-sm font-mono text-body-sm text-on-surface-variant hover:text-on-surface">99%</button>
+          </div>
+        </div>
+
+        <!-- Restocking Budget Cap -->
+        <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="budget-toggle" class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">
+              Restocking Budget Cap
+            </label>
+            <input id="budget-toggle" type="checkbox" class="rounded border-outline text-primary focus:ring-primary">
+          </div>
+          <div>
+            <label for="budget-input" class="font-body text-body-sm text-on-surface-variant block mb-1" data-design-text-token="body-sm">
+              Available Cash (₹)
+            </label>
+            <input id="budget-input" type="number" value="75000" step="5000" disabled class="w-full rounded border-outline-variant bg-surface px-3 py-1.5 font-mono text-mono-md text-on-surface disabled:opacity-50">
+          </div>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Ranks highest-margin SKUs that fit within your cash cap.
+          </p>
+        </div>
+      </aside>
+
+      <!-- Main Content Column -->
+      <main class="flex-1 p-gutter-lg lg:p-gutter-xl flex flex-col gap-gutter-lg min-w-0">
+
+        <!-- 3. AI "Morning Briefing" Banner -->
+        <section aria-label="AI Morning Briefing" class="bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[18px] text-on-surface" aria-hidden="true">auto_awesome</span>
+              <h2 class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">
+                AI Morning Briefing
+              </h2>
+            </div>
+            <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Updated for 30-day horizon</span>
+          </div>
+          <ul class="space-y-1.5 font-body text-body-md text-on-surface list-disc pl-5">
+            <li data-design-text-token="body-md">
+              <strong>Immediate Stockout Risk (5 SKUs &lt; 7d):</strong> Basmati Rice 5kg, Fresh Full Cream Milk 1L, and Filter Coffee Powder 500g hit zero within 5 days—issue priority POs totaling <span class="font-mono tabular-nums">₹1,14,200</span>.
+            </li>
+            <li data-design-text-token="body-md">
+              <strong>Top Revenue Driver — Groceries:</strong> Projected at <span class="font-mono tabular-nums">₹5,64,800</span> (38.1% share), trending <span class="text-status-healthy-text font-semibold">+18.4%</span> vs. prior 30 days.
+            </li>
+            <li data-design-text-token="body-md">
+              <strong>Dead-Stock Cash Unlock (5 SKUs &gt; 60d):</strong> <span class="font-mono tabular-nums">₹1,48,600</span> tied in Imported Aged Cheddar &amp; Beard Oil—apply 15%–30% markdowns in Dead Stock Radar.
+            </li>
+          </ul>
+        </section>
+
+        <!-- 4. KPI Row (4 equal cards) -->
+        <section aria-label="Key Performance Indicators" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+          <!-- KPI 1 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant text-balance" data-design-text-token="label-sm">Predicted 30-Day Revenue</h3>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">trending_up</span>
+            </header>
+            <div>
+              <p id="kpi-rev" class="font-mono text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">₹14,82,400</p>
+              <p id="kpi-rev-delta" class="font-body text-body-sm text-status-healthy-text mt-1" data-design-text-token="body-sm">+14.6% vs. last 30d</p>
+            </div>
+          </article>
+
+          <!-- KPI 2 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant text-balance" data-design-text-token="label-sm">Recommended Reorder Cost</h3>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">shopping_cart</span>
+            </header>
+            <div>
+              <p id="kpi-po" class="font-mono text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">₹3,42,850</p>
+              <p id="kpi-po-note" class="font-body text-body-sm text-on-surface-variant mt-1" data-design-text-token="body-sm">Across 14 SKUs needing restock</p>
+            </div>
+          </article>
+
+          <!-- KPI 3 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant text-balance" data-design-text-token="label-sm">Critical Stockout Alerts</h3>
+              <span class="material-symbols-outlined text-[18px] text-status-urgent" aria-hidden="true">warning</span>
+            </header>
+            <div>
+              <p id="kpi-alerts" class="font-mono text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">5 SKUs</p>
+              <p class="font-body text-body-sm text-status-urgent-text mt-1" data-design-text-token="body-sm">&lt; 7 days cover · 5 Low Stock</p>
+            </div>
+          </article>
+
+          <!-- KPI 4 -->
+          <article data-component-id="card-outlined" data-component-type="card" data-component-variant="outlined" class="h-full bg-surface border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-2">
+            <header class="flex items-center justify-between gap-2">
+              <h3 class="font-label text-label-sm uppercase text-on-surface-variant text-balance" data-design-text-token="label-sm">Forecast Accuracy</h3>
+              <span class="material-symbols-outlined text-[18px] text-on-surface-variant" aria-hidden="true">verified</span>
+            </header>
+            <div>
+              <p class="font-mono text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">91.4%</p>
+              <p class="font-body text-body-sm text-status-healthy-text mt-1" data-design-text-token="body-sm">100% − WMAPE (+6.2% vs. Naive)</p>
+            </div>
+          </article>
+        </section>
+
+        <!-- 5. Main Workspace (4 Tabs) -->
+        <section data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="flex flex-col">
+          <div role="tablist" aria-label="Workspace modules" class="flex flex-wrap items-center gap-1.5 border-b border-outline-variant">
+            <button role="tab" id="tab-reorder" aria-selected="true" aria-controls="panel-reorder" tabindex="0" class="workspace-tab px-4 py-2.5 rounded-t border border-b-0 border-outline-variant bg-surface text-on-surface font-label text-label-lg -mb-px">
+              <span data-design-text-token="label-lg">Smart Reorder &amp; PO Generator</span>
+            </button>
+            <button role="tab" id="tab-explorer" aria-selected="false" aria-controls="panel-explorer" tabindex="-1" class="workspace-tab px-4 py-2.5 rounded-t text-on-surface-variant hover:text-on-surface font-label text-label-lg">
+              <span data-design-text-token="label-lg">SKU Forecast Explorer</span>
+            </button>
+            <button role="tab" id="tab-deadstock" aria-selected="false" aria-controls="panel-deadstock" tabindex="-1" class="workspace-tab px-4 py-2.5 rounded-t text-on-surface-variant hover:text-on-surface font-label text-label-lg">
+              <span data-design-text-token="label-lg">Dead Stock &amp; Margin Radar</span>
+            </button>
+            <button role="tab" id="tab-powerbi" aria-selected="false" aria-controls="panel-powerbi" tabindex="-1" class="workspace-tab px-4 py-2.5 rounded-t text-on-surface-variant hover:text-on-surface font-label text-label-lg">
+              <span data-design-text-token="label-lg">Power BI Analytics Hub</span>
+            </button>
+          </div>
+
+          <!-- TAB 1 PANEL: Smart Reorder & PO Generator -->
+          <div role="tabpanel" id="panel-reorder" aria-labelledby="tab-reorder" class="bg-surface border border-t-0 border-outline-variant rounded-b-md p-gutter-lg flex flex-col gap-gutter-lg">
+            <!-- 3x3 ABC-XYZ Matrix Filter -->
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">ABC-XYZ Segmentation Matrix</h3>
+                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                    Filter by cumulative revenue tier (A/B/C) and demand volatility (X/Y/Z).
+                  </p>
+                </div>
+                <button id="matrix-reset-btn" type="button" class="px-3 py-1.5 rounded bg-surface-container-low border border-outline-variant font-label text-label-sm text-on-surface hover:bg-surface-container">
+                  Show All (25 SKUs)
+                </button>
+              </div>
+
+              <div class="grid grid-cols-3 gap-gutter-sm">
+                <button type="button" data-matrix="A-X" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">A-X</span><span class="font-body text-body-sm text-on-surface-variant">5 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹1,42,400 PO</p>
+                </button>
+                <button type="button" data-matrix="A-Y" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">A-Y</span><span class="font-body text-body-sm text-on-surface-variant">4 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹98,200 PO</p>
+                </button>
+                <button type="button" data-matrix="A-Z" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">A-Z</span><span class="font-body text-body-sm text-on-surface-variant">2 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹34,100 PO</p>
+                </button>
+                <button type="button" data-matrix="B-X" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">B-X</span><span class="font-body text-body-sm text-on-surface-variant">3 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹31,500 PO</p>
+                </button>
+                <button type="button" data-matrix="B-Y" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">B-Y</span><span class="font-body text-body-sm text-on-surface-variant">4 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹24,950 PO</p>
+                </button>
+                <button type="button" data-matrix="B-Z" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">B-Z</span><span class="font-body text-body-sm text-on-surface-variant">2 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹11,700 PO</p>
+                </button>
+                <button type="button" data-matrix="C-X" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">C-X</span><span class="font-body text-body-sm text-on-surface-variant">1 SKU</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹0 PO</p>
+                </button>
+                <button type="button" data-matrix="C-Y" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">C-Y</span><span class="font-body text-body-sm text-on-surface-variant">2 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹0 PO</p>
+                </button>
+                <button type="button" data-matrix="C-Z" class="matrix-cell text-left bg-surface border border-outline-variant rounded p-gutter-md hover:bg-surface-container-low transition-colors">
+                  <div class="flex items-center justify-between"><span class="font-mono text-label-lg text-on-surface">C-Z</span><span class="font-body text-body-sm text-on-surface-variant">2 SKUs</span></div>
+                  <p class="font-mono text-body-sm text-on-surface-variant mt-1 tabular-nums">₹0 PO</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- Search & Download PO Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="relative flex-1 min-w-[240px] max-w-md">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+                <input id="reorder-search" type="text" placeholder="Search SKU ID, product, or category..." class="w-full pl-9 pr-3 py-2 rounded border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface placeholder:text-on-surface-variant">
+              </div>
+              <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+                <span data-design-text-token="label-lg">Download Purchase Order (CSV)</span>
+              </button>
+            </div>
+
+            <!-- Reorder Action Table -->
+            <div data-component-id="table-interactive" data-component-type="table" data-component-variant="interactive" class="border border-outline-variant rounded-md overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-surface-container-low border-b border-outline-variant">
+                    <tr>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant">Status</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant">SKU &amp; Product</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant">Segment</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">On Hand</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">Days Cover</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">Reorder Pt</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">Order Qty</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">PO Cost</th>
+                    </tr>
+                  </thead>
+                  <tbody id="reorder-tbody" class="divide-y divide-outline-variant">
+                    <tr data-segment="A-X" class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text">
+                          <span class="w-1.5 h-1.5 rounded-full bg-status-urgent" aria-hidden="true"></span>
+                          <span class="font-label text-label-sm">Urgent Stockout</span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-body text-body-md font-semibold text-on-surface">Basmati Rice 5kg</div>
+                        <div class="font-mono text-body-sm text-on-surface-variant">SKU-101 · Groceries</div>
+                      </td>
+                      <td class="px-4 py-3 font-mono text-mono-md text-on-surface">A-X</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">62</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-urgent-text tabular-nums">3.4d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">108</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md font-semibold text-on-surface tabular-nums">498</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">₹1,39,440</td>
+                    </tr>
+                    <tr data-segment="A-X" class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text">
+                          <span class="w-1.5 h-1.5 rounded-full bg-status-urgent" aria-hidden="true"></span>
+                          <span class="font-label text-label-sm">Urgent Stockout</span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-body text-body-md font-semibold text-on-surface">Fresh Full Cream Milk 1L</div>
+                        <div class="font-mono text-body-sm text-on-surface-variant">SKU-301 · Dairy</div>
+                      </td>
+                      <td class="px-4 py-3 font-mono text-mono-md text-on-surface">A-X</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">145</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-urgent-text tabular-nums">2.8d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">126</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md font-semibold text-on-surface tabular-nums">1,435</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">₹68,880</td>
+                    </tr>
+                    <tr data-segment="A-Y" class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-low-bg text-status-low-text">
+                          <span class="w-1.5 h-1.5 rounded-full bg-status-low" aria-hidden="true"></span>
+                          <span class="font-label text-label-sm">Low Stock</span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-body text-body-md font-semibold text-on-surface">Cold-Pressed Groundnut Oil 1L</div>
+                        <div class="font-mono text-body-sm text-on-surface-variant">SKU-102 · Groceries</div>
+                      </td>
+                      <td class="px-4 py-3 font-mono text-mono-md text-on-surface">A-Y</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">124</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-low-text tabular-nums">8.8d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">132</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md font-semibold text-on-surface tabular-nums">330</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">₹54,450</td>
+                    </tr>
+                    <tr data-segment="B-X" class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-healthy-bg text-status-healthy-text">
+                          <span class="w-1.5 h-1.5 rounded-full bg-status-healthy" aria-hidden="true"></span>
+                          <span class="font-label text-label-sm">Healthy</span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-body text-body-md font-semibold text-on-surface">Masala Chai Leaf 500g</div>
+                        <div class="font-mono text-body-sm text-on-surface-variant">SKU-202 · Beverages</div>
+                      </td>
+                      <td class="px-4 py-3 font-mono text-mono-md text-on-surface">B-X</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">510</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-healthy-text tabular-nums">25.5d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">124</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md font-semibold text-on-surface tabular-nums">114</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">₹15,960</td>
+                    </tr>
+                    <tr data-segment="C-Z" class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-dead-bg text-status-dead-text">
+                          <span class="w-1.5 h-1.5 rounded-full bg-status-dead" aria-hidden="true"></span>
+                          <span class="font-label text-label-sm">Overstock / Dead</span>
+                        </span>
+                      </td>
+                      <td class="px-4 py-3">
+                        <div class="font-body text-body-md font-semibold text-on-surface">Imported Aged Cheddar 250g</div>
+                        <div class="font-mono text-body-sm text-on-surface-variant">SKU-305 · Dairy</div>
+                      </td>
+                      <td class="px-4 py-3 font-mono text-mono-md text-on-surface">C-Z</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">196</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-dead-text tabular-nums">108.9d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">24</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md font-semibold text-on-surface tabular-nums">0</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-on-surface tabular-nums">₹0</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2 PANEL: SKU Forecast Explorer -->
+          <div role="tabpanel" id="panel-explorer" aria-labelledby="tab-explorer" hidden class="bg-surface border border-t-0 border-outline-variant rounded-b-md p-gutter-lg flex flex-col gap-gutter-lg">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="min-w-[260px]">
+                <label for="sku-select" class="font-label text-label-sm text-on-surface-variant block mb-1">Inspect SKU Forecast</label>
+                <select id="sku-select" class="w-full rounded border-outline-variant bg-surface-container-low font-body text-body-md text-on-surface">
+                  <option value="SKU-101">SKU-101 — Basmati Rice 5kg (Urgent Stockout)</option>
+                  <option value="SKU-201">SKU-201 — Filter Coffee Powder 500g (Urgent Stockout)</option>
+                  <option value="SKU-301">SKU-301 — Fresh Full Cream Milk 1L (Urgent Stockout)</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap items-center gap-gutter-lg">
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant block">Safety Stock</span>
+                  <span class="font-mono text-title-md text-on-surface tabular-nums">18.4 units</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant block">Reorder Point</span>
+                  <span class="font-mono text-title-md text-status-urgent-text tabular-nums">108.4 units</span>
+                </div>
+                <div>
+                  <span class="font-label text-label-sm text-on-surface-variant block">30D Forecast</span>
+                  <span class="font-mono text-title-md text-on-surface tabular-nums">542 units</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Crisp SVG Time-Series Chart: 90d History + 30d Forecast + CI Band + Reorder Point -->
+            <div class="border border-outline-variant rounded-md p-gutter-md bg-surface">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="font-headline text-title-md text-on-surface">90-Day Historical Sales &amp; 30-Day Demand Forecast</h3>
+                <div class="flex flex-wrap items-center gap-gutter-md font-body text-body-sm text-on-surface-variant">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-primary inline-block"></span> Historical (90d)</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-status-healthy inline-block"></span> Forecast (30d)</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-status-healthy/20 inline-block"></span> 95% CI</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 bg-status-urgent inline-block"></span> Reorder Point</span>
+                </div>
+              </div>
+              <svg viewBox="0 0 880 280" class="w-full h-auto" role="img" aria-label="90-day historical sales and 30-day demand forecast chart">
+                <!-- Gridlines -->
+                <line x1="48" y1="30" x2="856" y2="30" stroke="#E2E8F0" stroke-width="1"></line>
+                <line x1="48" y1="90" x2="856" y2="90" stroke="#E2E8F0" stroke-width="1"></line>
+                <line x1="48" y1="150" x2="856" y2="150" stroke="#E2E8F0" stroke-width="1"></line>
+                <line x1="48" y1="210" x2="856" y2="210" stroke="#E2E8F0" stroke-width="1"></line>
+                <line x1="48" y1="240" x2="856" y2="240" stroke="#CBD5E1" stroke-width="1"></line>
+
+                <!-- Y-axis labels -->
+                <text x="40" y="34" text-anchor="end" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">35</text>
+                <text x="40" y="94" text-anchor="end" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">25</text>
+                <text x="40" y="154" text-anchor="end" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">15</text>
+                <text x="40" y="214" text-anchor="end" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">5</text>
+
+                <!-- Reorder Point Threshold Line -->
+                <line x1="48" y1="112" x2="856" y2="112" stroke="#EF4444" stroke-width="1.5" stroke-dasharray="5 5"></line>
+                <text x="58" y="105" fill="#B91C1C" font-size="11" font-weight="600" font-family="Instrument Sans, sans-serif">Reorder Point Threshold</text>
+
+                <!-- Shaded Confidence Interval (30d Forecast) -->
+                <polygon points="630,136 668,124 706,118 744,106 782,92 820,86 856,78 856,162 820,168 782,172 744,178 706,184 668,188 630,192" fill="#10B981" fill-opacity="0.14"></polygon>
+
+                <!-- 90-Day Historical Sales Line -->
+                <polyline fill="none" stroke="#0F172A" stroke-width="2" points="48,170 86,162 124,176 162,150 200,138 238,166 276,154 314,140 352,160 390,144 428,126 466,148 504,132 542,152 580,140 630,164"></polyline>
+
+                <!-- 30-Day Forecast Line -->
+                <polyline fill="none" stroke="#10B981" stroke-width="2.5" stroke-dasharray="6 4" points="630,164 668,156 706,150 744,142 782,132 820,126 856,120"></polyline>
+
+                <!-- Forecast Divider -->
+                <line x1="630" y1="24" x2="630" y2="240" stroke="#CBD5E1" stroke-width="1" stroke-dasharray="3 3"></line>
+                <text x="636" y="38" fill="#475569" font-size="11" font-family="Instrument Sans, sans-serif">Forecast Horizon (30d)</text>
+
+                <!-- X-axis labels -->
+                <text x="48" y="260" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">-90d</text>
+                <text x="330" y="260" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">-45d</text>
+                <text x="630" y="260" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">Today</text>
+                <text x="832" y="260" fill="#475569" font-size="11" font-family="Red Hat Mono, monospace">+30d</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- TAB 3 PANEL: Dead Stock & Margin Radar -->
+          <div role="tabpanel" id="panel-deadstock" aria-labelledby="tab-deadstock" hidden class="bg-surface border border-t-0 border-outline-variant rounded-b-md p-gutter-lg flex flex-col gap-gutter-lg">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+              <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant">Dead-Stock SKUs (&gt;60d Cover)</span>
+                <p class="font-mono text-headline-lg text-on-surface mt-1 tabular-nums">5 SKUs</p>
+              </div>
+              <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant">Tied-Up Inventory Capital</span>
+                <p class="font-mono text-headline-lg text-on-surface mt-1 tabular-nums">₹1,48,600</p>
+              </div>
+              <div class="bg-surface-container-low border border-outline-variant rounded p-gutter-md">
+                <span class="font-label text-label-sm uppercase text-on-surface-variant">Est. Clearance Cash Unlock</span>
+                <p class="font-mono text-headline-lg text-status-healthy-text mt-1 tabular-nums">₹1,14,250</p>
+              </div>
+            </div>
+
+            <div class="border border-outline-variant rounded-md overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-surface-container-low border-b border-outline-variant">
+                    <tr>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant">Product</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">On Hand</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">Days Cover</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">Tied Capital</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-center">Suggested Markdown</th>
+                      <th scope="col" class="px-4 py-3 font-label text-label-sm uppercase text-on-surface-variant text-right">Est. Cash Unlock</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-outline-variant">
+                    <tr class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3"><div class="font-body text-body-md font-semibold text-on-surface">Imported Aged Cheddar 250g</div><div class="font-mono text-body-sm text-on-surface-variant">SKU-305 · Dairy</div></td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md tabular-nums">196</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-dead-text tabular-nums">108.9d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md tabular-nums">₹56,840</td>
+                      <td class="px-4 py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-status-low-bg text-status-low-text font-mono text-label-sm">-25%</span></td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-healthy-text tabular-nums">₹50,715</td>
+                    </tr>
+                    <tr class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3"><div class="font-body text-body-md font-semibold text-on-surface">Luxury Sandalwood Beard Oil 50ml</div><div class="font-mono text-body-sm text-on-surface-variant">SKU-505 · Personal Care</div></td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md tabular-nums">168</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-dead-text tabular-nums">120.0d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md tabular-nums">₹35,280</td>
+                      <td class="px-4 py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-status-urgent-bg text-status-urgent-text font-mono text-label-sm">-35%</span></td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-healthy-text tabular-nums">₹36,855</td>
+                    </tr>
+                    <tr class="hover:bg-surface-container-low">
+                      <td class="px-4 py-3"><div class="font-body text-body-md font-semibold text-on-surface">Matcha Green Tea Tin 100g</div><div class="font-mono text-body-sm text-on-surface-variant">SKU-205 · Beverages</div></td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md tabular-nums">184</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-dead-text tabular-nums">83.6d</td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md tabular-nums">₹44,160</td>
+                      <td class="px-4 py-3 text-center"><span class="px-2.5 py-0.5 rounded-full bg-status-dead-bg text-status-dead-text font-mono text-label-sm">-15%</span></td>
+                      <td class="px-4 py-3 text-right font-mono text-mono-md text-status-healthy-text tabular-nums">₹49,266</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4 PANEL: Power BI Analytics Hub -->
+          <div role="tabpanel" id="panel-powerbi" aria-labelledby="tab-powerbi" hidden class="bg-surface border border-t-0 border-outline-variant rounded-b-md p-gutter-lg flex flex-col gap-gutter-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-4">
+                <header>
+                  <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Fact Table</span>
+                  <h3 class="font-mono text-title-md text-on-surface mt-1" data-design-text-token="title-md">Fact_Daily_Forecasts.csv</h3>
+                </header>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                  9,875 daily historical &amp; 30-day forecast rows with confidence bands and revenue projections.
+                </p>
+                <footer>
+                  <button type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                    <span data-design-text-token="label-lg">Download Fact_Daily_Forecasts.csv</span>
+                  </button>
+                </footer>
+              </article>
+
+              <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-surface-container-low border border-outline-variant rounded-md p-gutter-lg flex flex-col justify-between gap-4">
+                <header>
+                  <span class="font-label text-label-sm uppercase text-on-surface-variant" data-design-text-token="label-sm">Dimension Table</span>
+                  <h3 class="font-mono text-title-md text-on-surface mt-1" data-design-text-token="title-md">Dim_SKU_Master.csv</h3>
+                </header>
+                <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                  25 SKU master records with ABC-XYZ class, Safety Stock, Reorder Point, and Stock Status.
+                </p>
+                <footer>
+                  <button type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                    <span data-design-text-token="label-lg">Download Dim_SKU_Master.csv</span>
+                  </button>
+                </footer>
+              </article>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <label for="pbi-embed-input" class="font-label text-label-sm text-on-surface">Live Power BI Embed URL</label>
+              <input id="pbi-embed-input" type="url" placeholder="https://app.powerbi.com/view?r=..." class="w-full rounded border-outline-variant bg-surface-container-low px-3 py-2 font-mono text-body-sm text-on-surface">
+              <div class="border border-dashed border-outline rounded-md p-8 text-center bg-surface-container-low mt-2">
+                <span class="material-symbols-outlined text-[28px] text-on-surface-variant mb-2" aria-hidden="true">analytics</span>
+                <p class="font-headline text-title-md text-on-surface">Power BI Report Preview Frame</p>
+                <p class="font-body text-body-sm text-on-surface-variant mt-1">
+                  Link <span class="font-mono">Dim_SKU_Master[SKU_ID]</span> → <span class="font-mono">Fact_Daily_Forecasts[SKU_ID]</span> in Power BI Desktop and paste your published embed URL above.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Sidebar collapse toggle
+      const sidebar = document.getElementById('scenario-sidebar');
+      const toggleBtn = document.getElementById('sidebar-toggle-btn');
+      if (toggleBtn && sidebar) {
+        toggleBtn.addEventListener('click', () => {
+          sidebar.classList.toggle('hidden');
+        });
+      }
+
+      // Tabs switching
+      const tabs = document.querySelectorAll('.workspace-tab');
+      const panels = document.querySelectorAll('[role="tabpanel"]');
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.setAttribute('tabindex', '-1');
+            t.classList.remove('border', 'border-b-0', 'border-outline-variant', 'bg-surface', 'text-on-surface', '-mb-px');
+            t.classList.add('text-on-surface-variant');
+          });
+          panels.forEach((p) => p.setAttribute('hidden', ''));
+
+          tab.setAttribute('aria-selected', 'true');
+          tab.setAttribute('tabindex', '0');
+          tab.classList.add('border', 'border-b-0', 'border-outline-variant', 'bg-surface', 'text-on-surface', '-mb-px');
+          tab.classList.remove('text-on-surface-variant');
+
+          const targetPanel = document.getElementById(tab.getAttribute('aria-controls'));
+          if (targetPanel) targetPanel.removeAttribute('hidden');
+        });
+      });
+
+      // Live What-If Scenario Simulator updates
+      const surgeSlider = document.getElementById('surge-slider');
+      const surgeVal = document.getElementById('surge-value');
+      const delaySlider = document.getElementById('delay-slider');
+      const delayVal = document.getElementById('delay-value');
+      const kpiRev = document.getElementById('kpi-rev');
+      const kpiPo = document.getElementById('kpi-po');
+      const budgetToggle = document.getElementById('budget-toggle');
+      const budgetInput = document.getElementById('budget-input');
+
+      function updateScenario() {
+        const surge = Number(surgeSlider.value || 0);
+        const delay = Number(delaySlider.value || 0);
+        surgeVal.textContent = (surge >= 0 ? '+' : '') + surge + '%';
+        delayVal.textContent = '+' + delay + ' days';
+
+        const baseRev = 1482400;
+        const basePo = 342850;
+        const newRev = Math.round(baseRev * (1 + surge / 100));
+        const newPo = Math.round(basePo * (1 + surge / 100) + delay * 11200);
+        kpiRev.textContent = '₹' + newRev.toLocaleString('en-IN');
+        kpiPo.textContent = '₹' + newPo.toLocaleString('en-IN');
+      }
+
+      if (surgeSlider && delaySlider) {
+        surgeSlider.addEventListener('input', updateScenario);
+        delaySlider.addEventListener('input', updateScenario);
+      }
+
+      if (budgetToggle && budgetInput) {
+        budgetToggle.addEventListener('change', () => {
+          budgetInput.disabled = !budgetToggle.checked;
+        });
+      }
+
+      // Service level segmented buttons
+      const slBtns = document.querySelectorAll('.sl-btn');
+      slBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          slBtns.forEach((b) => {
+            b.classList.remove('bg-surface', 'text-on-surface', 'border', 'border-outline-variant', 'font-semibold');
+            b.classList.add('text-on-surface-variant');
+          });
+          btn.classList.add('bg-surface', 'text-on-surface', 'border', 'border-outline-variant', 'font-semibold');
+          btn.classList.remove('text-on-surface-variant');
+        });
+      });
+
+      // ABC-XYZ Matrix & Search filtering
+      const matrixCells = document.querySelectorAll('.matrix-cell');
+      const resetBtn = document.getElementById('matrix-reset-btn');
+      const searchInput = document.getElementById('reorder-search');
+      const rows = document.querySelectorAll('#reorder-tbody tr');
+      let activeSegment = 'ALL';
+
+      function filterRows() {
+        const q = (searchInput ? searchInput.value : '').trim().toLowerCase();
+        rows.forEach((row) => {
+          const seg = row.getAttribute('data-segment') || '';
+          const text = row.textContent.toLowerCase();
+          const matchSeg = activeSegment === 'ALL' || seg === activeSegment;
+          const matchText = !q || text.includes(q);
+          row.style.display = matchSeg && matchText ? '' : 'none';
+        });
+      }
+
+      matrixCells.forEach((cell) => {
+        cell.addEventListener('click', () => {
+          const seg = cell.getAttribute('data-matrix');
+          activeSegment = activeSegment === seg ? 'ALL' : seg;
+          matrixCells.forEach((c) => c.classList.remove('ring-2', 'ring-primary'));
+          if (activeSegment !== 'ALL') {
+            cell.classList.add('ring-2', 'ring-primary');
+          }
+          filterRows();
+        });
+      });
+
+      if (resetBtn) {
+        resetBtn.addEventListener('click', () => {
+          activeSegment = 'ALL';
+          matrixCells.forEach((c) => c.classList.remove('ring-2', 'ring-primary'));
+          filterRows();
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', filterRows);
+      }
+    })();
+  </script>
+
+
+</body></html>

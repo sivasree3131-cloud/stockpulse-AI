@@ -1,0 +1,6 @@
+{
+  "name": "StockPulse AI — Shop Stock Forecaster",
+  "description": "Retail inventory demand forecasting, ABC-XYZ segmentation, smart reorder purchase order generator, dead-stock markdown radar, and Power BI analytics hub.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
